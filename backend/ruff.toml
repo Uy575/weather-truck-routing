@@ -1,0 +1,10 @@
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[lint.per-file-ignores]
+# Markdown tables cannot be wrapped.
+"config/api_docs.py" = ["E501"]

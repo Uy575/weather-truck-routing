@@ -1,6 +1,7 @@
 const path = require('path');
 const webpack = require('webpack');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
+const MinimizerPlugin = require('minimizer-webpack-plugin');
 
 const API_PROXY_TARGET = process.env.API_PROXY_TARGET || 'http://127.0.0.1:8010';
 
@@ -34,6 +35,19 @@ module.exports = (_env, argv) => {
         'process.env.API_BASE_URL': JSON.stringify(process.env.API_BASE_URL || ''),
       }),
     ],
+    optimization: {
+      // Minify with Terser, stated explicitly. webpack 5.114 switched its default to
+      // a new built-in minifier, and that one produced a bundle in which React never
+      // rendered (blank page, no error). Terser's output of the same code works.
+      minimizer: [
+        new MinimizerPlugin({
+          minify: {
+            implementation: MinimizerPlugin.terserMinify,
+            options: { compress: { passes: 2 } },
+          },
+        }),
+      ],
+    },
     performance: { hints: false },
     devServer: {
       host: '127.0.0.1',

@@ -4,6 +4,9 @@ A React + Django app that helps a truck driver choose the safest route for a tri
 the forecast along each route **at the time the truck will be there**, the load weight, and
 travel time.
 
+**Live app:** <https://weather-truck-routing-xi.vercel.app>  
+**API docs (Swagger):** <https://weather-truck-routing-api-eta.vercel.app/api/docs/>
+
 Enter an origin, destination, departure time and load weight. The app:
 
 1. Finds up to three route options.

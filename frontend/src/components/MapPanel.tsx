@@ -1,10 +1,14 @@
+import WbCloudyIcon from '@mui/icons-material/WbCloudy';
+import Box from '@mui/material/Box';
+import CircularProgress from '@mui/material/CircularProgress';
+import Paper from '@mui/material/Paper';
+import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
-import { CloudSun, Loader2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { fetchHeatmap } from '../api/client';
 import type { HeatLayer, PlanResponse } from '../api/types';
-import { ForecastControls } from './ForecastControls';
+import { ForecastControls, type Journey } from './ForecastControls';
 import { MapView, type CheckpointFocus } from './MapView';
 
 interface Props {
@@ -18,6 +22,16 @@ interface Props {
 }
 
 const FORECAST_HOURS = 48;
+
+const floating = {
+  position: 'absolute',
+  zIndex: 3,
+  left: '50%',
+  border: 1,
+  borderColor: 'divider',
+  borderRadius: 3,
+  bgcolor: 'rgba(22, 27, 34, 0.94)',
+} as const;
 
 /**
  * The map plus everything driven by the forecast slider. Slider state lives
@@ -48,10 +62,26 @@ export function MapPanel({ plan, planKey, planning, selectedId, onSelect, focus 
     if (!next) setHour((current) => Math.round(current)); // rest on a whole forecast hour
   }, []);
 
+  // The selected route's progress over time, so the panel can say where the truck is.
+  const journey = useMemo<Journey | null>(() => {
+    const route = plan?.routes.find((item) => item.id === selectedId);
+    if (!plan || !route) return null;
+    const departure = new Date(plan.departure).getTime();
+    return {
+      routeName: route.name,
+      durationHours: route.duration_seconds / 3600,
+      distanceMiles: route.distance_miles,
+      progress: route.checkpoints.map((checkpoint) => ({
+        hours: (new Date(checkpoint.eta).getTime() - departure) / 3_600_000,
+        mile: checkpoint.mile,
+      })),
+    };
+  }, [plan, selectedId]);
+
   const status = heatmap.isError ? 'error' : heatmap.data ? 'ready' : 'loading';
 
   return (
-    <div className="stage">
+    <Box sx={{ position: 'relative', height: '100%' }}>
       <MapView
         plan={plan}
         heatmap={plan ? (heatmap.data ?? null) : null}
@@ -64,26 +94,55 @@ export function MapPanel({ plan, planKey, planning, selectedId, onSelect, focus 
       />
 
       {planning && (
-        <div className="stage__overlay" role="status">
-          <Loader2 className="spin" size={22} aria-hidden="true" />
-          Finding routes and checking the forecast along each one…
-        </div>
+        <Paper
+          role="status"
+          elevation={8}
+          sx={{
+            ...floating,
+            top: 20,
+            transform: 'translateX(-50%)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+            maxWidth: 'calc(100% - 32px)',
+            px: 2,
+            py: 1.5,
+          }}
+        >
+          <CircularProgress size={20} />
+          <Typography variant="body2">
+            Finding routes and checking the forecast along each one…
+          </Typography>
+        </Paper>
       )}
 
       {!plan && !planning && (
-        <div className="stage__empty">
-          <CloudSun size={28} aria-hidden="true" />
-          <h2>Compare routes by the weather you will actually drive through</h2>
-          <p>
+        <Paper
+          elevation={8}
+          sx={{
+            ...floating,
+            top: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: 'min(440px, calc(100% - 32px))',
+            p: 3,
+            textAlign: 'center',
+          }}
+        >
+          <WbCloudyIcon color="primary" sx={{ fontSize: 30 }} />
+          <Typography variant="h2" sx={{ my: 1, fontSize: 18, textWrap: 'balance' }}>
+            Compare routes by the weather you will actually drive through
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
             Enter a trip to see three route options, the forecast at each checkpoint for the time
             the truck arrives there, and a 48-hour weather heatmap along the corridor.
-          </p>
-        </div>
+          </Typography>
+        </Paper>
       )}
 
       {plan && (
         <ForecastControls
           departure={plan.departure}
+          journey={journey}
           maxHours={heatmap.data?.hours ?? FORECAST_HOURS}
           hour={hour}
           onHourChange={setHour}
@@ -97,6 +156,6 @@ export function MapPanel({ plan, planKey, planning, selectedId, onSelect, focus 
           onRetry={() => heatmap.refetch()}
         />
       )}
-    </div>
+    </Box>
   );
 }

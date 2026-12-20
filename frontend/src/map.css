@@ -1,0 +1,243 @@
+/* ---------------------------------------------------------------------------
+   Styles for things MapLibre creates outside React: the map canvas, the HTML
+   markers (route labels, start/end pins, truck) and the checkpoint popup.
+   Everything else is styled with Material UI (see theme.ts).
+   Colours mirror the Material UI theme and src/lib/risk.ts.
+--------------------------------------------------------------------------- */
+:root {
+  --map-surface: #161b22;
+  --map-surface-raised: #1c2430;
+  --map-border: #30363d;
+  --map-border-strong: #465160;
+  --map-text: #e6edf3;
+  --map-text-muted: #9ba8b8;
+  --map-accent: #58a6ff;
+  --map-on-accent: #0d1117;
+  --map-font: 'Fira Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --map-font-mono: 'Fira Code', ui-monospace, 'SF Mono', Menlo, monospace;
+  --map-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.map,
+.map__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.map__fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--map-text-muted);
+}
+
+.risk-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* --- Markers --------------------------------------------------------------- */
+
+.route-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 4px;
+  border: 1px solid var(--map-border-strong);
+  border-radius: 999px;
+  background: var(--map-surface);
+  color: var(--map-text-muted);
+  font-family: var(--map-font);
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.route-label:focus-visible {
+  outline: 2px solid var(--map-accent);
+  outline-offset: 2px;
+}
+
+.route-label b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--map-surface-raised);
+  color: var(--map-text);
+  font-size: 12px;
+}
+
+.route-label.is-selected {
+  z-index: 2;
+  border-color: var(--map-accent);
+  background: var(--map-accent);
+  color: var(--map-on-accent);
+  font-weight: 600;
+}
+
+.route-label.is-selected b {
+  background: var(--map-on-accent);
+  color: var(--map-accent);
+}
+
+.map-end {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--map-text);
+  color: #0d1117;
+  font-family: var(--map-font);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.map-end::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.truck-marker {
+  /* Above the route labels, which can sit on the same stretch of road. */
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--map-on-accent);
+  border-radius: 50%;
+  background: var(--map-accent);
+  color: var(--map-on-accent);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.truck-marker.is-arrived {
+  opacity: 0.55;
+}
+
+/* --- Popup ----------------------------------------------------------------- */
+
+.maplibregl-popup-content {
+  padding: 12px 16px;
+  background: var(--map-surface-raised);
+  border: 1px solid var(--map-border-strong);
+  border-radius: 10px;
+  color: var(--map-text);
+  font-family: var(--map-font);
+  box-shadow: var(--map-shadow);
+}
+
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--map-border-strong);
+}
+
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--map-border-strong);
+}
+
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--map-border-strong);
+}
+
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--map-border-strong);
+}
+
+.maplibregl-popup-close-button {
+  width: 28px;
+  height: 28px;
+  color: var(--map-text-muted);
+  font-size: 18px;
+}
+
+.maplibregl-popup-close-button:hover {
+  background: transparent;
+  color: var(--map-text);
+}
+
+.popup {
+  min-width: 190px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.popup__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 20px;
+  font-size: 15px;
+}
+
+.popup__sub {
+  color: var(--map-text-muted);
+}
+
+.popup__list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--map-border);
+}
+
+.popup__list dt {
+  color: var(--map-text-muted);
+}
+
+.popup__list dd {
+  margin: 0;
+  font-family: var(--map-font-mono);
+  font-size: 12.5px;
+}
+
+.popup__note {
+  margin: 8px 0 0;
+  color: var(--map-text-muted);
+}
+
+/* --- MapLibre controls ----------------------------------------------------- */
+
+.maplibregl-ctrl-group {
+  background: var(--map-surface);
+  border: 1px solid var(--map-border);
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--map-border);
+}
+
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,5 +1,15 @@
+import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
+import LocalShippingIcon from '@mui/icons-material/LocalShipping';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
+import Avatar from '@mui/material/Avatar';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import { useMutation } from '@tanstack/react-query';
-import { AlertTriangle, Award, RotateCw, Truck } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { ApiError, planTrip } from './api/client';
@@ -46,95 +56,137 @@ export function App() {
     [selectedId],
   );
 
+  const showResults = Boolean(bannerError || plan.isPending || data);
+
   return (
-    <div className="app">
-      <aside className="sidebar" aria-label="Trip planner">
-        <div className="sidebar__top">
-          <header className="brand">
-            <span className="brand__mark">
-              <Truck size={20} aria-hidden="true" />
-            </span>
-            <div>
-              <h1>Weather-Aware Truck Routing</h1>
-              <p>Pick the safest route for your load and departure time.</p>
-            </div>
-          </header>
+    // Wide screens: side panel and map side by side, each filling the viewport height.
+    // Narrow screens: one scrolling column in the order form, map, results. The panel
+    // uses `display: contents` there so its two halves can sit either side of the map.
+    <Box
+      sx={{
+        display: { xs: 'flex', md: 'grid' },
+        flexDirection: 'column',
+        gridTemplateColumns: { md: '380px minmax(0, 1fr)', lg: '430px minmax(0, 1fr)' },
+        height: { md: '100dvh' },
+        minHeight: '100dvh',
+      }}
+    >
+      <Box
+        component="aside"
+        aria-label="Trip planner"
+        sx={{
+          display: { xs: 'contents', md: 'flex' },
+          flexDirection: 'column',
+          minHeight: 0,
+          overflowY: 'auto',
+          bgcolor: 'background.paper',
+          borderRight: 1,
+          borderColor: 'divider',
+        }}
+      >
+        <Box sx={{ order: 1, p: 2.5, bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
+          <Stack component="header" direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2.5 }}>
+            <Avatar variant="rounded" sx={{ bgcolor: 'primary.main', color: 'primary.contrastText' }}>
+              <LocalShippingIcon />
+            </Avatar>
+            <Box>
+              <Typography variant="h1">Weather-Aware Truck Routing</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ fontSize: 13 }}>
+                Pick the safest route for your load and departure time.
+              </Typography>
+            </Box>
+          </Stack>
           <TripForm onSubmit={submit} loading={plan.isPending} serverErrors={fieldErrors} />
-        </div>
+        </Box>
 
-        <div className="sidebar__results" aria-live="polite" aria-busy={plan.isPending}>
-          {bannerError && (
-            <div className="alert" role="alert">
-              <AlertTriangle size={18} aria-hidden="true" />
-              <div>
-                <strong>Could not plan this trip</strong>
-                <p>{bannerError}</p>
-                {plan.variables && (
-                  <button
-                    type="button"
-                    className="link-button"
-                    onClick={() => plan.mutate(plan.variables)}
-                  >
-                    <RotateCw size={13} aria-hidden="true" /> Try again
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+        {showResults && (
+          <Stack
+            spacing={2}
+            aria-live="polite"
+            aria-busy={plan.isPending}
+            sx={{ order: 3, p: 2.5, bgcolor: 'background.paper' }}
+          >
+            {bannerError && (
+              <Alert
+                severity="error"
+                variant="outlined"
+                action={
+                  plan.variables && (
+                    <Button
+                      color="inherit"
+                      size="small"
+                      startIcon={<RefreshIcon />}
+                      onClick={() => plan.mutate(plan.variables)}
+                    >
+                      Try again
+                    </Button>
+                  )
+                }
+              >
+                <AlertTitle>Could not plan this trip</AlertTitle>
+                {bannerError}
+              </Alert>
+            )}
 
-          {plan.isPending && (
-            <ul className="route-list" aria-label="Loading routes">
-              {[0, 1, 2].map((item) => (
-                <li key={item} className="route-card route-card--skeleton" aria-hidden="true" />
-              ))}
-            </ul>
-          )}
-
-          {data && !plan.isPending && (
-            <>
-              {recommended && (
-                <section className="recommendation" aria-labelledby="recommendation-title">
-                  <Award size={18} aria-hidden="true" />
-                  <div>
-                    <h2 id="recommendation-title">Recommended: {recommended.name}</h2>
-                    <p>{data.recommendation_reason}</p>
-                  </div>
-                </section>
-              )}
-
-              <ul className="route-list" aria-label="Route options, best first">
-                {routes.map((route) => (
-                  <RouteCard
-                    key={route.id}
-                    route={route}
-                    recommended={route.id === data.recommended_route_id}
-                    selected={route.id === selectedId}
-                    onSelect={setSelectedId}
-                  />
+            {plan.isPending && (
+              <Stack spacing={1.5} aria-label="Loading routes">
+                {[0, 1, 2].map((item) => (
+                  <Skeleton key={item} variant="rounded" height={148} animation="wave" />
                 ))}
-              </ul>
+              </Stack>
+            )}
 
-              {routes.length < 3 && (
-                <p className="footnote footnote--notice">
-                  Only {routes.length === 1 ? 'one distinct route was' : 'two distinct routes were'}{' '}
-                  found for this trip. Options that were much slower or mostly the same road were
-                  left out.
-                </p>
-              )}
+            {data && !plan.isPending && (
+              <>
+                {recommended && (
+                  <Alert severity="success" variant="outlined" icon={<EmojiEventsIcon fontSize="inherit" />}>
+                    <AlertTitle>Recommended: {recommended.name}</AlertTitle>
+                    {data.recommendation_reason}
+                  </Alert>
+                )}
 
-              {selected && <CheckpointTable route={selected} onFocusCheckpoint={focusCheckpoint} />}
+                <Stack
+                  component="ul"
+                  spacing={1.5}
+                  aria-label="Route options, best first"
+                  sx={{ m: 0, p: 0 }}
+                >
+                  {routes.map((route) => (
+                    <RouteCard
+                      key={route.id}
+                      route={route}
+                      recommended={route.id === data.recommended_route_id}
+                      selected={route.id === selectedId}
+                      onSelect={setSelectedId}
+                    />
+                  ))}
+                </Stack>
 
-              <p className="footnote">
-                Ranked by fewest No Travel, Severe and High miles, then average risk, then travel
-                time. Weather is sampled every {data.interval_miles} miles at the truck's arrival
-                time, assuming nonstop driving at truck speed. Times are in your local time zone.
-              </p>
-            </>
-          )}
-        </div>
-      </aside>
+                {routes.length < 3 && (
+                  <Alert severity="info" variant="outlined">
+                    Only {routes.length === 1 ? 'one distinct route was' : 'two distinct routes were'}{' '}
+                    found for this trip. Options that were much slower or mostly the same road were
+                    left out.
+                  </Alert>
+                )}
 
-      <main className="main">
+                {selected && <CheckpointTable route={selected} onFocusCheckpoint={focusCheckpoint} />}
+
+                <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+                  Ranked by fewest No Travel, Severe and High miles, then average risk, then travel
+                  time. Weather is sampled every {data.interval_miles} miles at the truck's arrival
+                  time, assuming nonstop driving at truck speed. Times are in your local time zone.
+                </Typography>
+              </>
+            )}
+          </Stack>
+        )}
+      </Box>
+
+      <Box
+        component="main"
+        sx={{ order: 2, minWidth: 0, minHeight: { xs: 480, md: 0 }, height: { xs: '78dvh', md: 'auto' } }}
+      >
         <MapPanel
           plan={plan.isPending ? null : data}
           planKey={plan.submittedAt}
@@ -143,7 +195,7 @@ export function App() {
           onSelect={setSelectedId}
           focus={focus}
         />
-      </main>
-    </div>
+      </Box>
+    </Box>
   );
 }

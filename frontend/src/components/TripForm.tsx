@@ -1,8 +1,21 @@
-import { ArrowDownUp, Loader2, Route } from 'lucide-react';
+import RouteIcon from '@mui/icons-material/Route';
+import SwapVertIcon from '@mui/icons-material/SwapVert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import FormLabel from '@mui/material/FormLabel';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
 import { useId, useState } from 'react';
 
 import type { IntervalMiles, Place, PlanRequest } from '../api/types';
 import { toLocalInputValue } from '../lib/format';
+import { MONO } from '../theme';
 import { PlaceInput } from './PlaceInput';
 
 interface Props {
@@ -36,8 +49,9 @@ export function TripForm({ onSubmit, loading, serverErrors }: Props) {
   const [load, setLoad] = useState('42000');
   const [interval, setInterval] = useState<IntervalMiles>(25);
   const [errors, setErrors] = useState<Errors>({});
-  // Bumped on swap so both inputs remount and show the swapped text, even when one side is empty.
-  const [swaps, setSwaps] = useState(0);
+  // Bumped when the places are set from outside (swap, example trip) so both
+  // inputs remount and show the new text.
+  const [resets, setResets] = useState(0);
 
   const validate = (): Errors => {
     const found: Errors = {};
@@ -69,132 +83,136 @@ export function TripForm({ onSubmit, loading, serverErrors }: Props) {
     });
   };
 
+  const setPlaces = (nextOrigin: Place | null, nextDestination: Place | null) => {
+    setOrigin(nextOrigin);
+    setDestination(nextDestination);
+    setResets((count) => count + 1);
+  };
+
   const errorFor = (field: keyof Errors) => errors[field] ?? serverErrors[field];
   const departureError = errorFor('departure');
   const loadError = errorFor('load_lbs');
 
   return (
-    <form className="trip-form" onSubmit={handleSubmit} noValidate aria-label="Trip details">
-      <div className="trip-form__places">
-        <PlaceInput
-          key={`origin-${swaps}`}
-          label="Origin"
-          placeholder="City or address"
-          value={origin}
-          onChange={setOrigin}
-          error={errorFor('origin')}
-        />
-        <button
-          type="button"
-          className="icon-button trip-form__swap"
-          onClick={() => {
-            setOrigin(destination);
-            setDestination(origin);
-            setSwaps((count) => count + 1);
-          }}
-          aria-label="Swap origin and destination"
-          title="Swap origin and destination"
-        >
-          <ArrowDownUp size={16} aria-hidden="true" />
-        </button>
-        <PlaceInput
-          key={`destination-${swaps}`}
-          label="Destination"
-          placeholder="City or address"
-          value={destination}
-          onChange={setDestination}
-          error={errorFor('destination')}
-        />
-      </div>
+    <Stack component="form" spacing={2} onSubmit={handleSubmit} noValidate aria-label="Trip details">
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+        <Stack spacing={2} sx={{ flex: 1, minWidth: 0 }}>
+          <PlaceInput
+            key={`origin-${resets}`}
+            label="Origin"
+            placeholder="City or address"
+            value={origin}
+            onChange={setOrigin}
+            error={errorFor('origin')}
+          />
+          <PlaceInput
+            key={`destination-${resets}`}
+            label="Destination"
+            placeholder="City or address"
+            value={destination}
+            onChange={setDestination}
+            error={errorFor('destination')}
+          />
+        </Stack>
+        <Tooltip title="Swap origin and destination">
+          <IconButton
+            aria-label="Swap origin and destination"
+            onClick={() => setPlaces(destination, origin)}
+          >
+            <SwapVertIcon />
+          </IconButton>
+        </Tooltip>
+      </Stack>
 
-      <div className="trip-form__row">
-        <div className="field">
-          <label htmlFor={`${id}-departure`}>Departure</label>
-          <input
-            id={`${id}-departure`}
+      <Box>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1.25fr) minmax(0, 1fr)' },
+            gap: 2,
+            alignItems: 'start',
+          }}
+        >
+          <TextField
+            label="Departure"
             type="datetime-local"
             value={departure}
-            min={toLocalInputValue(new Date())}
             onChange={(event) => setDeparture(event.target.value)}
-            aria-invalid={Boolean(departureError)}
-            aria-describedby={departureError ? `${id}-departure-error` : undefined}
+            error={Boolean(departureError)}
+            helperText={departureError}
+            slotProps={{
+              inputLabel: { shrink: true },
+              htmlInput: { min: toLocalInputValue(new Date()) },
+            }}
           />
-          {departureError && (
-            <p id={`${id}-departure-error`} className="field__error" role="alert">
-              {departureError}
-            </p>
-          )}
-        </div>
+          <TextField
+            label="Load weight"
+            type="number"
+            value={load}
+            onChange={(event) => setLoad(event.target.value)}
+            error={Boolean(loadError)}
+            helperText={loadError}
+            slotProps={{
+              input: {
+                endAdornment: <InputAdornment position="end">lb</InputAdornment>,
+                sx: { fontFamily: MONO },
+              },
+              htmlInput: { min: 0, max: MAX_LOAD_LBS, step: 500, inputMode: 'numeric' },
+            }}
+          />
+        </Box>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
+          Wind limits tighten for loads above 30,000 lb and again above 40,000 lb.
+        </Typography>
+      </Box>
 
-        <div className="field">
-          <label htmlFor={`${id}-load`}>Load weight</label>
-          <div className="input-suffix">
-            <input
-              id={`${id}-load`}
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={MAX_LOAD_LBS}
-              step={500}
-              value={load}
-              onChange={(event) => setLoad(event.target.value)}
-              aria-invalid={Boolean(loadError)}
-              aria-describedby={loadError ? `${id}-load-error` : `${id}-load-help`}
-            />
-            <span aria-hidden="true">lb</span>
-          </div>
-          {loadError ? (
-            <p id={`${id}-load-error`} className="field__error" role="alert">
-              {loadError}
-            </p>
-          ) : (
-            <p id={`${id}-load-help`} className="field__help">
-              Wind limits tighten above 30,000 and 40,000 lb.
-            </p>
-          )}
-        </div>
-      </div>
-
-      <fieldset className="field segmented-field">
-        <legend>Sample weather every</legend>
-        <div className="segmented" role="radiogroup" aria-label="Weather sampling interval">
+      <Box>
+        <FormLabel id={`${id}-interval`} sx={{ display: 'block', mb: 0.75, fontSize: 13 }}>
+          Sample weather every
+        </FormLabel>
+        <ToggleButtonGroup
+          exclusive
+          fullWidth
+          size="small"
+          color="primary"
+          value={interval}
+          onChange={(_event, next: IntervalMiles | null) => next !== null && setInterval(next)}
+          aria-labelledby={`${id}-interval`}
+        >
           {INTERVALS.map((miles) => (
-            <label key={miles} className={miles === interval ? 'is-selected' : undefined}>
-              <input
-                type="radio"
-                name={`${id}-interval`}
-                value={miles}
-                checked={miles === interval}
-                onChange={() => setInterval(miles)}
-              />
+            <ToggleButton key={miles} value={miles}>
               {miles} mi
-            </label>
+            </ToggleButton>
           ))}
-        </div>
-      </fieldset>
+        </ToggleButtonGroup>
+      </Box>
 
-      <div className="trip-form__actions">
-        <button type="submit" className="button button--primary" disabled={loading}>
-          {loading ? (
-            <Loader2 className="spin" size={18} aria-hidden="true" />
-          ) : (
-            <Route size={18} aria-hidden="true" />
-          )}
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+        <Button
+          type="submit"
+          variant="contained"
+          size="large"
+          loading={loading}
+          loadingPosition="start"
+          startIcon={<RouteIcon />}
+          sx={{ flex: 1 }}
+        >
           {loading ? 'Planning routes…' : 'Compare routes'}
-        </button>
-        <button
-          type="button"
-          className="button button--ghost"
+        </Button>
+        <Button
+          variant="outlined"
+          color="inherit"
+          size="large"
           disabled={loading}
           onClick={() => {
-            setOrigin(EXAMPLE.origin);
-            setDestination(EXAMPLE.destination);
+            setPlaces(EXAMPLE.origin, EXAMPLE.destination);
             setErrors({});
           }}
+          sx={{ borderColor: 'divider', whiteSpace: 'nowrap' }}
         >
           Use example trip
-        </button>
-      </div>
-    </form>
+        </Button>
+      </Stack>
+    </Stack>
   );
 }

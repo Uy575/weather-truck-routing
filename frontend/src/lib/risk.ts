@@ -13,7 +13,7 @@ export const RISK_LABEL: Record<RiskSlug, string> = {
 /**
  * One colour per level, shared by the route lines, checkpoints, cards and
  * heatmap. Kept in TypeScript (not only CSS) because the map is drawn on a
- * canvas and cannot read CSS variables. styles.css mirrors these values.
+ * canvas and cannot read the Material UI theme. map.css mirrors these values.
  */
 export const RISK_COLOR: Record<RiskSlug, string> = {
   low: '#22c55e',

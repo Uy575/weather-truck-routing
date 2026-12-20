@@ -52,7 +52,7 @@ cd frontend && npm run typecheck && npm run build
 ## How it works
 
 ```
-frontend/  React + TypeScript (webpack), MapLibre GL, TanStack Query
+frontend/  React + TypeScript (webpack), Material UI, MapLibre GL, TanStack Query
 backend/   Django + Django REST Framework
   trips/domain/     Pure logic, no I/O
     risk.py           thresholds, load rules, worst-of-three
